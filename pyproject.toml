@@ -1,0 +1,31 @@
+[project]
+name = "mise"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Hiruna01", email = "dilmith569@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "joblib>=1.6.0",
+    "jupyter>=1.1.1",
+    "pandas>=3.1.2",
+    "psycopg>=3.3.10",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "ruff>=0.17.7",
+    "scikit-learn>=1.10.0",
+]
+
+[project.scripts]
+mise = "mise:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+]
