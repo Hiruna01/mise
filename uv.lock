@@ -992,6 +992,7 @@ dependencies = [
     { name = "psycopg" },
     { name = "pytest" },
     { name = "python-dotenv" },
+    { name = "requests" },
     { name = "ruff" },
     { name = "scikit-learn" },
 ]
@@ -1010,6 +1011,7 @@ requires-dist = [
     { name = "psycopg", specifier = ">=3.3.10" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "requests", specifier = ">=2.34.2" },
     { name = "ruff", specifier = ">=0.17.7" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
 ]
