@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Raw data downloaded by scripts in data/ (large, can be fetched again)
+data/raw/
