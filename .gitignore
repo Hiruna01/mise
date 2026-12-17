@@ -224,3 +224,5 @@ __marimo__/
 
 # Raw data downloaded by scripts in data/ (large, can be fetched again)
 data/raw/
+data/store-sales-time-series-forecasting/
+
