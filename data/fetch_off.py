@@ -32,7 +32,7 @@ from psycopg.types.json import Jsonb
 # Build paths from this file's location, so the script works from any folder.
 DATA_DIR = Path(__file__).resolve().parent
 RAW_DIR = DATA_DIR / "raw" / "off"
-STAGING_SQL = DATA_DIR / "raw" / "staging.sql"
+STAGING_SQL = DATA_DIR / "staging.sql"
 ENV_FILE = DATA_DIR.parent / ".env"
 
 API_URL = "https://world.openfoodfacts.org/api/v2/search"
