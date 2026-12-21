@@ -89,11 +89,6 @@ def main() -> None:
     print("sales total (weekly):", round(weekly["sales"].sum(), 1))  # must match
     print("max weekly sales:", weekly["sales"].max())
 
-    # QUESTIONS for you, answer in data_problems.md:
-    # 1. S2 (25 Dec missing): does reindexing change any WEEKLY sum? Why or why not?
-    # 2. A store that opened mid-week has a partial first week after S1. Keep it,
-    #    drop it, or flag it? Count how many store-weeks this affects.
-    # 3. Is the memory use of this file OK on your laptop? Check weekly.memory_usage().
 
 
 if __name__ == "__main__":

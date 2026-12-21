@@ -221,16 +221,30 @@ def drop_true_duplicates(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["_name_key"] = df["name"].fillna("").str.lower()
     df["_ing_key"] = df["ingredients_text"].map(_norm_text)
-    df["_all_key"] = df["allergens_tags"].map(lambda t: tuple(sorted(t)))
+    df["_all_key"] = df["allergens_tags"].map(lambda t: tuple(sorted(clean_tags(t))))
     df["_score"] = (
         df["name"].notna().astype(int)
         + df["brand"].notna().astype(int)
         + (df["_ing_key"] != "").astype(int)
-        + df["allergens_tags"].map(len).gt(0).astype(int)
+        + df["allergens_tags"].map(lambda t: len(clean_tags(t))).gt(0).astype(int)
     )
     df = df.sort_values("_score", ascending=False, kind="stable")
     df = df.drop_duplicates(subset=["_name_key", "_brand_key", "_ing_key", "_all_key"])
     return df
+
+
+def clean_tags(value) -> list[str]:
+    """Turn a raw allergens_tags value into a list of strings.
+
+    Rule (issue #6): a malformed value must never make a product look known or
+    allergen-free. A value that is not a list (None, NaN, "", a string, a
+    number) becomes [], so the product is unknown. A non-string item inside a
+    list becomes "", which is an unrecognized tag, so the product is unknown.
+    A comma-separated string is NOT parsed: the real data is a JSON list.
+    """
+    if not isinstance(value, list):
+        return []
+    return [t if isinstance(t, str) else "" for t in value]
 
 
 def _tag_key(tag: str) -> str:
@@ -250,7 +264,8 @@ def set_allergens_known(df: pd.DataFrame) -> pd.DataFrame:
     the guard never calls such a product allergen-free."""
     df = df.copy()
     df["allergens_known"] = df["allergens_tags"].map(
-        lambda tags: len(tags) > 0 and all(is_recognized(t) for t in tags)
+        lambda tags: len(clean_tags(tags)) > 0
+        and all(is_recognized(t) for t in clean_tags(tags))
     )
     return df
 
@@ -261,7 +276,7 @@ def build_product_allergens(df: pd.DataFrame) -> pd.DataFrame:
     rows = [
         (code, _tag_key(tag))
         for code, tags in zip(df["code"], df["allergens_tags"])
-        for tag in tags
+        for tag in clean_tags(tags)
         if _tag_key(tag) in ALLERGEN_WHITELIST
     ]
     return pd.DataFrame(rows, columns=["code", "tag"]).drop_duplicates()
@@ -270,11 +285,13 @@ def build_product_allergens(df: pd.DataFrame) -> pd.DataFrame:
 def report_unrecognized_tags(df: pd.DataFrame) -> None:
     """Show tags that are neither whitelisted nor ignored, and how many
     products they made unknown."""
-    all_tags = pd.Series([t for tags in df["allergens_tags"] for t in tags])
+    all_tags = pd.Series(
+        [t for tags in df["allergens_tags"] for t in clean_tags(tags)], dtype=object
+    )
     unrecognized = all_tags[~all_tags.map(is_recognized)].value_counts()
     print("unrecognized tags (these products become unknown):")
     print(unrecognized.to_string() if len(unrecognized) else "  (none)")
-    nonempty = df["allergens_tags"].map(len) > 0
+    nonempty = df["allergens_tags"].map(lambda t: len(clean_tags(t))) > 0
     made_unknown = nonempty & ~df["allergens_known"]
     print(f"products unknown because of an unrecognized tag: {made_unknown.sum()}")
     print(f"products unknown because the list is empty: {(~nonempty).sum()}")

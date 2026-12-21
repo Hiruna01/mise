@@ -212,3 +212,37 @@ def test_every_built_tag_is_in_the_allergens_table():
     df = make_df([{"allergens_tags": ["en:milk", "en:beef", "en:lait", "en:none"]}])
     tags = set(cp.build_product_allergens(df)["tag"])
     assert tags <= set(cp.ALLERGEN_WHITELIST)
+
+
+# --------------------------------------------------------------------------
+# Malformed allergen input (issue #6)
+# Rule: a malformed value must never make a product look known or allergen-free.
+# A non-list value is treated as unknown (no rows). A blank or non-string item
+# inside a list is an unrecognized tag, so the product is unknown.
+# PREDICT before running: which of these crash, and which pass silently?
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "value",
+    [None, "", "en:milk", "en:milk,en:gluten", 5, ["en:milk", ""], ["en:milk", None]],
+)
+def test_malformed_allergens_are_unknown(value):
+    df = cp.set_allergens_known(make_df([{"allergens_tags": value}]))
+    assert bool(df.loc[0, "allergens_known"]) is False
+
+
+@pytest.mark.parametrize("value", [None, "", "en:milk", "en:milk,en:gluten", 5])
+def test_malformed_allergens_give_no_rows(value):
+    out = cp.build_product_allergens(make_df([{"allergens_tags": value}]))
+    assert len(out) == 0
+
+
+def test_blank_item_in_list_keeps_the_valid_tags():
+    out = cp.build_product_allergens(make_df([{"code": "7", "allergens_tags": ["en:milk", ""]}]))
+    assert set(map(tuple, out.to_numpy())) == {("7", "en:milk")}
+
+
+def test_malformed_allergens_do_not_crash_dedupe_or_report():
+    df = _prepared([{"code": "1", "allergens_tags": None}, {"code": "2", "allergens_tags": "x"}])
+    out = cp.set_allergens_known(cp.drop_true_duplicates(df))
+    cp.report_unrecognized_tags(out)  # must not raise
+    assert not out["allergens_known"].any()
